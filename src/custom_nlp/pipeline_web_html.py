@@ -111,6 +111,7 @@ def main() -> None:
     run_analyze(
         df=df,
         LOG=LOG,
+        top_n=10,
     )
 
     # LOAD

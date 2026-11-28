@@ -81,6 +81,19 @@ and persist web text data.
 Automated tests provide additional verification
 of the pipeline's expected behavior.
 
+## Small Technical Experiment
+
+I changed the token frequency chart from 20 bars to 10 and ran the
+custom pipeline on the [same arXiv paper I used in Module 5](https://arxiv.org/abs/2505.16231).
+I expected `chemical` and `disequilibrium` to appear in the top 10
+because both are central to the paper. Both appeared in the chart.
+`chemical` occurred 6 times, while `disequilibrium` and `life` each
+occurred 5 times.
+
+Showing 10 terms makes the chart quicker to scan, but it leaves less
+room for lower-ranked terms. Several tokens had the same count near
+the cutoff.
+
 ## Interpretation
 
 Natural language processing requires

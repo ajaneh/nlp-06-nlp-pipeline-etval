@@ -163,20 +163,18 @@ The following files are created:
 TODO: update
 
 - `project.log` - pipeline execution log.
-- `data/raw/case_raw.html` - original HTML document.
-- `data/processed/case_processed.csv` - processed NLP dataset.
-- `data/processed/case_top_tokens.png` - token frequency bar chart.
-- `data/processed/case_wordcloud.png` - word cloud visualization.
+- `data/raw/phase4_raw.html` - original HTML document.
+- `data/processed/phase4_processed.csv` - processed NLP dataset.
+- `data/processed/phase4_top_tokens.png` - token frequency bar chart.
+- `data/processed/phase4_wordcloud.png` - word cloud visualization.
 
 These artifacts provide evidence of successful
 data acquisition, validation, transformation,
 analysis, and persistence.
 
-### Example Visualizations
+### Visualizations
 
-![Top Tokens](docs/images/case_top_tokens.png)
-
-![Word Cloud](docs/images/case_wordcloud.png)
+ADD REAL VISUALS
 
 ## Verification
 
