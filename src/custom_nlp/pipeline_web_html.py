@@ -112,6 +112,8 @@ def main() -> None:
         df=df,
         LOG=LOG,
         top_n=10,
+        # Also save images to the docs/images folder for documentation purposes
+        docs_image_dir=ROOT_PATH / "docs" / "images",
     )
 
     # LOAD

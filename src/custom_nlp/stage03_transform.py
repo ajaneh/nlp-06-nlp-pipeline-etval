@@ -2,106 +2,13 @@
 
 Alex Heyert 11-2026.
 
-(EDIT YOUR VERSION OF THIS FILE)
 
 Source: validated BeautifulSoup object
 Sink:   analysis-ready Pandas DataFrame
 
-NOTE: We use Pandas for consistency with Module 5.
-You may use Polars or another library if you prefer.
-The pipeline pattern is identical; only the DataFrame API differs.
+Expand pipeline to try and identify key parts of the abstract text, like research question, method, and main finding.
+The first pass did a good job of finding and separating the parts, but it's not perfect, it's a bit too lengthy.
 
-======================================================================
-THE ANALYST WORKFLOW: Transform is not a single step
-======================================================================
-
-In a real NLP project, Transform is an iterative loop, not a
-linear sequence of operations.
-
-The loop looks like this:
-
-  inspect → clean → inspect → engineer → inspect → clean → repeat
-
-We need to inspect the data to know what cleaning is needed.
-We inspect the cleaner data and begin to engineer additional features.
-We inspect again to see how the cleaning worked and do more as needed.
-
-This loop continues until the data is analysis-ready,
-meaning a model or analyst could use the data without being misled
-by noise, inconsistency, or missing signal.
-
-This transform module is the SETTLED VERSION of that loop.
-It captures decisions that survived inspection.
-It does not show the full iterative process.
-You should run it, inspect the logged output at each substage,
-and ask yourself:
-
-  - Does this look cleaner than the previous step?
-  - Is there still noise I should remove?
-  - Am I losing signal I want to keep?
-  - What derived features would help a model or analyst?
-
-The answers often suggest more work and that increases value.
-That's our workflow in action.
-
-======================================================================
-MODERN LLM Tools
-======================================================================
-
-Modern LLM tools are powerful, but only as good as the data provided.
-
-`Garbage in, garbage out` is not a cliche.
-It's why good data analysts are still very much needed.
-
-A valuable analyst is one who understands:
-  - why text needs cleaning before analysis
-  - what signal looks like vs what noise looks like
-  - how to inspect, iterate, and improve data quality
-  - how to document those decisions so they are reproducible
-
-The goal in this stage is to develop the judgment to know when a DataFrame
-is ready for use, and to professionally document why choices were made.
-
-Sound judgment is critical for an analyst.
-
-======================================================================
-THIS STAGE
-======================================================================
-
-This stage runs substages, each logged separately:
-
-  Extract fields from the validated HTML into a raw DataFrame.
-       Inspect: does the raw data look right?
-
-  Clean and normalize the text fields.
-       Inspect: is the text cleaner? Did we lose anything we needed?
-
-  Engineer derived features (tokens, word count, frequency).
-       Inspect: do the derived fields add signal for downstream analysis?
-
-The final DataFrame is the settled result of these three passes.
-
-======================================================================
-PURPOSE AND ANALYTICAL QUESTIONS
-======================================================================
-
-Purpose
-
-  Transform validated HTML into a clean, analysis-ready DataFrame.
-
-Analytical Questions
-
-  - What does the raw extracted text look like before cleaning?
-  - What noise is present and how should it be removed?
-  - What derived features would support NLP analysis?
-  - How does the cleaned text differ from the raw text?
-  - Is the DataFrame genuinely ready for downstream use?
-
-Edit your Python file to:
-  - inspect your own extracted text carefully
-  - apply cleaning steps appropriate to the data
-  - engineer features that support the analytical goals
-  - document every decision with a comment explaining why
 """
 
 # ============================================================
@@ -109,6 +16,7 @@ Edit your Python file to:
 # ============================================================
 
 import logging
+import re
 
 from bs4 import BeautifulSoup, Tag
 import pandas as pd
@@ -171,6 +79,32 @@ def _clean_text(text: str, nlp_model: spacy.language.Language) -> str:
     )
 
     return text
+
+
+def _extract_abstract_roles(
+    abstract: str, nlp_model: spacy.language.Language
+) -> dict[str, str]:
+    """Return original sentences that match cues for each abstract role."""
+    # WHY: Explicit cues make each candidate selection explainable.
+    cues = {
+        "research_question": r"\b(?:aim|goal|objective|we (?:ask|investigate) whether)\b",
+        "method": r"\b(?:we (?:used|measured|simulated|collected)|were used to)\b",
+        "main_finding": r"\b(?:found that|results? (?:show|showed)|(?:was|were) difficult to)\b",
+    }
+
+    # WHY: Original punctuation preserves sentence boundaries, and checking
+    # every sentence allows a role to appear anywhere or overlap another role.
+    sentences = [sentence.text.strip() for sentence in nlp_model(abstract).sents]
+
+    # WHY: Keep the original sentences so the CSV preserves qualifiers and context.
+    return {
+        role: " ".join(
+            sentence
+            for sentence in sentences
+            if re.search(pattern, sentence, re.IGNORECASE)
+        )
+        for role, pattern in cues.items()
+    }
 
 
 # ============================================================
@@ -382,6 +316,8 @@ def run_transform(
         "subjects": subjects,
         "submitted": date_submitted_str,
         "abstract_raw": abstract_raw,
+        # WHY: Separate CSV fields make each role easy to review or filter.
+        **_extract_abstract_roles(abstract_raw, nlp),
         "abstract_clean": abstract_clean,
         "tokens": " ".join(tokens),
         "abstract_word_count": abstract_raw_word_count,

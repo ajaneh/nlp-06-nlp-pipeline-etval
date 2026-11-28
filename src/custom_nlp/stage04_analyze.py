@@ -72,6 +72,7 @@ def _plot_top_tokens(
     tokens: list[str],
     top_n: int,
     output_path: Path,
+    docs_output_path: Path | None,
     title: str,
     LOG: logging.Logger,
 ) -> None:
@@ -81,6 +82,7 @@ def _plot_top_tokens(
         tokens (list[str]): List of tokens from the cleaned abstract.
         top_n (int): Number of top tokens to display.
         output_path (Path): Path to save the chart image.
+        docs_output_path (Path | None): Optional report image path.
         title (str): Chart title.
         LOG (logging.Logger): The logger instance.
     """
@@ -122,6 +124,11 @@ def _plot_top_tokens(
     # Save the figure to the specified output path with a resolution of 150 DPI.
     plt.savefig(output_path, dpi=150)
 
+    # WHY: Publish the same figure alongside the report when requested.
+    if docs_output_path is not None:
+        plt.savefig(docs_output_path, dpi=150)
+        LOG.info(f"  Saved report image to {docs_output_path}")
+
     # After saving, close the figure to free up memory and avoid displaying it in interactive environments.
     plt.close()
 
@@ -131,42 +138,49 @@ def _plot_top_tokens(
 def _plot_wordcloud(
     text: str,
     output_path: Path,
+    docs_output_path: Path | None,
     title: str,
     LOG: logging.Logger,
 ) -> None:
-    """Generate and save a word cloud from cleaned text.
+    """Generate and save a word cloud for an extracted role.
 
     Word size reflects token frequency.
     More frequent words appear larger.
 
     Args:
-        text (str): Space-joined cleaned token string.
+        text (str): Original sentences for one abstract role.
         output_path (Path): Path to save the word cloud image.
+        docs_output_path (Path | None): Optional report image path.
         title (str): Title logged with the output.
         LOG (logging.Logger): The logger instance.
     """
-    if not text or text == "unknown":
-        LOG.warning("No text available for word cloud.")
-        return
-
-    # WordCloud generates the image from a string of space-separated words.
-    # width/height set the image dimensions in pixels.
-    # background_color sets the canvas color.
-    # max_words limits the number of words shown.
+    # WHY: Use the same display settings across roles for consistent presentation.
+    # Show individual words and keep the layout stable across reruns.
     wc = WordCloud(
         width=800,
         height=400,
         background_color="white",
         max_words=80,
-        colormap="viridis",  # or "plasma", "inferno", "magma", etc.
-    ).generate(text)
-
-    # Use plt.subplots to create a figure and axis object.
-    # figsize sets the size of the figure in inches.
+        colormap="viridis",
+        collocations=False,
+        normalize_plurals=False,
+        random_state=42,
+    )
     _, ax = plt.subplots(figsize=(12, 6))
 
-    # imshow displays the generated word cloud image on the axis.
-    ax.imshow(wc, interpolation="bilinear")
+    # WHY: Always refresh the chart so an empty role cannot show an old result.
+    frequencies = wc.process_text(text)
+    if frequencies:
+        ax.imshow(wc.generate_from_frequencies(frequencies), interpolation="bilinear")
+    else:
+        ax.text(
+            0.5,
+            0.5,
+            "No terms to display",
+            ha="center",
+            va="center",
+            transform=ax.transAxes,
+        )
 
     # axis("off") hides the axes for a cleaner look.
     ax.axis("off")
@@ -179,6 +193,11 @@ def _plot_wordcloud(
 
     # Save the figure to the specified output path with a resolution of 150 DPI.
     plt.savefig(output_path, dpi=150)
+
+    # WHY: Publish the same figure alongside the report when requested.
+    if docs_output_path is not None:
+        plt.savefig(docs_output_path, dpi=150)
+        LOG.info(f"  Saved report image to {docs_output_path}")
 
     # After saving, close the figure to free up memory and avoid displaying it in interactive environments.
     plt.close()
@@ -196,6 +215,8 @@ def run_analyze(
     LOG: logging.Logger,
     output_dir: Path = Path("data/processed"),
     top_n: int = 20,
+    *,
+    docs_image_dir: Path | None = None,
 ) -> None:
     """Analyze the transformed DataFrame and produce visualizations.
 
@@ -204,12 +225,16 @@ def run_analyze(
         LOG (logging.Logger): The logger instance.
         output_dir (Path): Directory to save visualization outputs.
         top_n (int): Number of top tokens to show in frequency chart.
+        docs_image_dir (Path | None): Optional directory for report copies of the plots.
     """
     LOG.info("========================")
     LOG.info("STAGE 04: ANALYZE starting...")
     LOG.info("========================")
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    # WHY: A fresh checkout can generate the report images without manual setup.
+    if docs_image_dir is not None:
+        docs_image_dir.mkdir(parents=True, exist_ok=True)
 
     # ============================================================
     # Phase 4.1: Extract token list and summary stats from DataFrame
@@ -258,35 +283,38 @@ def run_analyze(
     LOG.info(f"PHASE 4.2: Top {top_n} token frequency - bar chart")
     LOG.info("========================")
 
+    # WHY: Share each filename so report links and processed outputs stay in sync.
+    chart_name = "custom_top_tokens.png"
     _plot_top_tokens(
         tokens=tokens,
         top_n=top_n,
-        output_path=output_dir / "phase4_top_tokens.png",
+        output_path=output_dir / chart_name,
+        docs_output_path=docs_image_dir / chart_name
+        if docs_image_dir is not None
+        else None,
         title=f"Top {top_n} Tokens: {title}",
         LOG=LOG,
     )
 
     # ============================================================
-    # Phase 4.3: Word cloud
+    # Phase 4.3: Role-specific word clouds
     # ============================================================
-    # A word cloud gives a gestalt view of the text.
-    # Larger words appear more frequently.
-    # It is less precise than a bar chart but easier to read at a glance.
-    #
-    # Inspect: does the word cloud match your expectation of the topic?
-    # Surprises here are worth investigating in the token frequency list.
-    # ============================================================
+    LOG.info("PHASE 4.3: Word clouds by abstract role")
 
-    LOG.info("========================")
-    LOG.info("PHASE 4.3: Word cloud")
-    LOG.info("========================")
-
-    _plot_wordcloud(
-        text=tokens_str,
-        output_path=output_dir / "phase4_wordcloud.png",
-        title=f"Word Cloud: {title}",
-        LOG=LOG,
-    )
+    # WHY: Separate the vocabularies so readers can see which terms appear
+    # in the research question, method, and finding.
+    for role in ("research_question", "method", "main_finding"):
+        value = row.get(role, "")
+        cloud_name = f"custom_{role}_wordcloud.png"
+        _plot_wordcloud(
+            text=value if isinstance(value, str) else "",
+            output_path=output_dir / cloud_name,
+            docs_output_path=docs_image_dir / cloud_name
+            if docs_image_dir is not None
+            else None,
+            title=f"Word Cloud - {role.replace('_', ' ').title()}",
+            LOG=LOG,
+        )
 
     # ============================================================
     # Phase 4.4: Log top tokens for inline inspection

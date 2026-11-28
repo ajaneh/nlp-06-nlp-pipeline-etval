@@ -42,7 +42,6 @@ DATA_PATH: Path = ROOT_PATH / "data"
 RAW_PATH: Path = DATA_PATH / "raw"
 PROCESSED_PATH: Path = DATA_PATH / "processed"
 
-# TODO: In your custom app, change the output file names from case_
-# to something that represents YOUR custom project.
-RAW_HTML_PATH: Path = RAW_PATH / "phas4_raw.html"
-PROCESSED_CSV_PATH: Path = PROCESSED_PATH / "phas4_processed.csv"
+# WHY: Give current outputs a consistent prefix so earlier runs remain traceable.
+RAW_HTML_PATH: Path = RAW_PATH / "custom_raw.html"
+PROCESSED_CSV_PATH: Path = PROCESSED_PATH / "custom_processed.csv"

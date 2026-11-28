@@ -1,139 +1,128 @@
-# Web Mining and Applied NLP Project Report
+# Module 6: Screening an arXiv Abstract with spaCy
 
-Web Mining and Applied NLP | Project 06 | Alex Heyert | 2026 November
+## 1. Opening
 
-## Overview
+**Alex Heyert | November 2026**
 
-This project introduces a complete
-natural language processing pipeline
-for analyzing text extracted from web documents.
+I wanted to see whether NLP could help me skim a scraped abstract for what
+the paper studied, how the authors did it, and what they found. I saved
+each part in a separate CSV field and made a word cloud for each one.
 
-The objective is to acquire HTML,
-validate document structure,
-extract and clean text,
-engineer NLP features,
-analyze vocabulary patterns,
-and persist the results.
+## 2. Data
 
-The project extends the earlier EVTL architecture
-by introducing an explicit Analyze stage.
+I used the same arXiv paper as in Module 5, *Modern Earth-like Chemical
+Disequilibrium Biosignatures Are Challenging To Constrain Through
+Spectroscopic Retrievals*. I originally picked it because my master's
+thesis advisor coauthored it. One CSV row represents one paper and holds
+its metadata, abstract, and derived fields. [Source abstract](https://arxiv.org/abs/2505.16231)
 
-The resulting architecture is
-Extract, Validate, Transform, Analyze, Load (EVTAL).
+## 3. Techniques Applied
 
-## Tools and Methods
+- **Requests and Beautiful Soup** retrieve the page, check for the expected
+  HTML elements, and extract the metadata and abstract.
+- **spaCy** tokenizes the abstract for the frequency chart and separates
+  the original abstract into sentences for the three role fields.
+- **Pandas, Matplotlib, and WordCloud** store the results in a CSV and
+  generate the visualizations.
 
-The project uses:
+## 4. Custom Modifications
 
-- Python for pipeline orchestration and processing.
-- Requests for retrieving HTML documents.
-- BeautifulSoup for parsing and extracting HTML content.
-- spaCy for tokenization and linguistic text processing.
-- Pandas for structured data transformation.
-- Token counts and type-token ratios for describing vocabulary.
-- Matplotlib for token frequency visualizations.
-- WordCloud for visual exploration of vocabulary.
-- CSV for persistent output.
-- Logging for execution records.
-- Ruff, ty, and pytest for code verification.
-- Zensical and GitHub Pages for published documentation.
+### Phase 4 small technical change
 
-The example retrieves an academic paper's
-abstract page from arXiv.
+I changed the frequency chart from 20 bars to 10. I wanted to keep the
+change simple and use the paper I had already picked for my custom
+project. I expected `chemical` and `disequilibrium` to appear in the top
+10 because both are central to the paper. `chemical` appeared six times,
+and `disequilibrium` and `life` each appeared five times. Showing only ten
+terms cut off several words with similar counts.
 
-The pipeline implements five stages:
+![Top 10 cleaned abstract tokens from the Phase 4 experiment](images/custom_top_tokens.png)
 
-- **Extract** - retrieve HTML and preserve the raw document.
-- **Validate** - verify the expected HTML structure.
-- **Transform** - extract metadata, clean text, and engineer NLP features.
-- **Analyze** - compute token frequencies and create visualizations.
-- **Load** - save the processed dataset to a CSV file.
+### Distilling the abstract
 
-The Transform stage uses spaCy
-with the `en_core_web_sm` English language model.
+The example cleans and tokenizes the abstract and looks at the top N
+tokens. This project includes that but expands on it by trying to distill
+the abstract. I used spaCy to separate the abstract into sentences, then
+used cue words and phrases to flag whether a sentence belonged to one of
+three categories.
 
-The example calculates token counts,
-unique token counts, type-token ratios,
-and other derived text features.
+## 5. Methods and Settings
 
-The Analyze stage produces a token frequency chart
-and a word cloud.
+I used spaCy's `en_core_web_sm` model to find sentence boundaries in the
+original abstract. The rules look for cues such as `goal`, `were used to`,
+and `found that` anywhere in the abstract. A sentence can match more than
+one role, and a field stays blank if there are no matches.
 
-## Verification
+I tried removing some filler phrases after selecting the sentences. It
+barely shortened the output, and the edits depended on the wording in
+this abstract. I kept the original sentences in the CSV. For the word
+clouds, I used the same settings for all three fields and filtered common
+English stopwords. Word size reflects frequency within each cloud.
 
-A successful execution displays:
+## 6. Verification
 
-    Pipeline executed successfully!
+I checked that the saved arXiv page contained the title, authors, abstract,
+subjects, and submission date. I ran the pipeline on that saved page and
+checked that the CSV contained all three fields, both scientific findings,
+and the low-noise condition for the transit result.
 
-The pipeline records execution details in a project log.
+## 7. Results
 
-The following artifacts are created:
+### Research question
 
-- `data/raw/case_raw.html` - original HTML document.
-- `data/processed/case_processed.csv` - processed NLP dataset.
-- `data/processed/case_top_tokens.png` - token frequency chart.
-- `data/processed/case_wordcloud.png` - word cloud visualization.
+`research_question` captures whether chemical disequilibrium could be
+detected for a modern Earth-like analog.
 
-These results demonstrate that the pipeline can
-acquire, validate, transform, analyze,
-and persist web text data.
+![Word cloud for the research question about detecting chemical disequilibrium](images/custom_research_question_wordcloud.png)
 
-Automated tests provide additional verification
-of the pipeline's expected behavior.
+### Method
 
-## Small Technical Experiment
+`method` captures the atmospheric retrievals, thermodynamics model, and
+simulated transit observations.
 
-I changed the token frequency chart from 20 bars to 10 and ran the
-custom pipeline on the [same arXiv paper I used in Module 5](https://arxiv.org/abs/2505.16231).
-I expected `chemical` and `disequilibrium` to appear in the top 10
-because both are central to the paper. Both appeared in the chart.
-`chemical` occurred 6 times, while `disequilibrium` and `life` each
-occurred 5 times.
+![Word cloud for the retrieval, modeling, and simulation methods](images/custom_method_wordcloud.png)
 
-Showing 10 terms makes the chart quicker to scan, but it leaves less
-room for lower-ranked terms. Several tokens had the same count near
-the cutoff.
+### Main finding
 
-## Interpretation
+`main_finding` captures both results. Disequilibrium was difficult to
+detect in reflected light. The simulated transit case required very low
+noise for tight constraints.
 
-Natural language processing requires
-more than extracting text from documents.
+![Word cloud for the reflected-light and transit findings](images/custom_main_finding_wordcloud.png)
 
-Text must be represented in ways
-that support meaningful analysis.
+## 8. Observations
 
-Token frequencies describe recurring vocabulary,
-while unique token counts and type-token ratios
-provide measures of vocabulary diversity.
+The transit sentence appeared in both the method and main finding fields
+because it describes the simulation and reports what it showed. The main
+finding field kept the qualifier "only at extremely low noise on the order
+of several ppm."
 
-Visualizations help reveal dominant terms
-and suggest questions for further investigation.
+## 9. Interpretation and Insights
 
-Preprocessing decisions affect these results.
-Removing punctuation, normalizing text,
-and filtering stopwords may reduce noise,
-but can also remove meaningful linguistic information.
+I could separate what the paper studied, how the authors did it, and what
+they found. A word cloud for each part gives me a quick overview without
+crowding all three into one plot. For example, the finding cloud draws my
+eye to noise, and the original sentence explains how low it needed to be.
 
-These techniques remain relevant
-for inspectable NLP workflows,
-even as modern language models provide
-additional approaches to language understanding.
+## 10. Limitations
 
-## Documentation Index
+I only used one abstract, so my choice of cue words may be biased toward
+how this paper was written. The three extracts are still a bit long, and
+the clouds lose word order, which can make phrases such as `Gibbs free
+energy` harder to recognize. The transit sentence also contributes words
+to both the method and finding clouds.
 
-- **Home** - this landing page
-- [**Project Instructions**](project-instructions.md)
-- [**Glossary**](glossary.md)
+## 11. Next Steps
+
+I would refine the three roles to keep just the keywords and phrases that
+carry the most meaning, such as a measurement technique or a condition
+on a finding. I would compare those phrases with the original sentences
+and try the same approach on another abstract.
 
 ## Project Links
 
-- [GitHub Repository](https://github.com/ajaneh/nlp-06-nlp-pipeline-etvl)
-- [Example Pipeline](https://github.com/ajaneh/nlp-06-nlp-pipeline-etvl/blob/main/src/nlp/pipeline_web_html.py)
-- [Example Configuration](https://github.com/ajaneh/nlp-06-nlp-pipeline-etvl/blob/main/src/custom_nlp/config.py)
-- [Transform Stage](https://github.com/ajaneh/nlp-06-nlp-pipeline-etvl/blob/main/src/custom_nlp/stage03_transform.py)
-- [Analyze Stage](https://github.com/ajaneh/nlp-06-nlp-pipeline-etvl/blob/main/src/custom_nlp/stage04_analyze.py)
-
-## Project Resources
-
-- [Project Instructions](project-instructions.md)
-- [Professional Python Guide](https://denisecase.github.io/pro-analytics-02/)
+- [Project repository](https://github.com/ajaneh/nlp-06-nlp-pipeline-etval)
+- [Processed CSV and visualizations](https://github.com/ajaneh/nlp-06-nlp-pipeline-etval/tree/main/data/processed)
+- [Example project](https://github.com/denisecase/nlp-06-nlp-pipeline)
+- [Data source on arXiv](https://arxiv.org/abs/2505.16231)
+- [Module instructions](project-instructions.md)
