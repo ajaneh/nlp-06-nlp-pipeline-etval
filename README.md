@@ -13,13 +13,13 @@
 
 ## Project Overview
 
-This project asks whether a short, structured extract from an arXiv abstract can help a reader see what a paper studied, how the work was done, and what it found. The example cleans and tokenizes the abstract and looks at the top N tokens. This project includes that analysis and expands on it by trying to distill the abstract into three fields.
-
-I used spaCy to separate the abstract into sentences, then used cue words and phrases to flag whether a sentence belonged to one of three categories. The CSV keeps the selected sentences in their original wording. The report shows a separate word cloud for each category.
+The custom EVTAL pipeline extends the example's token frequency analysis.
+It uses spaCy and cue words to identify sentences for the research
+question, method, and main finding. Each field has a separate word cloud.
 
 ## Data
 
-I used the [arXiv abstract from my Module 5 project](https://arxiv.org/abs/2505.16231),
+The source is the [arXiv abstract from Module 5](https://arxiv.org/abs/2505.16231),
 *Modern Earth-like Chemical Disequilibrium Biosignatures Are Challenging
 To Constrain Through Spectroscopic Retrievals*. One row in the CSV
 represents one paper. It includes the metadata, original and cleaned
@@ -40,36 +40,24 @@ The project uses an Extract, Validate, Transform, Analyze, and Load
 
 ### spaCy sentence extraction
 
-I used `en_core_web_sm` to split the original abstract into sentences.
-Cue phrases such as `were used to` and `found that` flag candidates
-wherever they appear. I kept the sentences in their original wording
-after a trimming experiment only saved a few words. A sentence can
-appear in two fields when it describes both the method and a result.
-
-## Run the Project
-
-Install [Git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/getting-started/installation/). Then run these commands in order. The pipeline needs access to arXiv.
-
-```powershell
-git clone https://github.com/ajaneh/nlp-06-nlp-pipeline-etval.git
-cd nlp-06-nlp-pipeline-etval
-uv sync --locked
-uv run python -m custom_nlp.pipeline_web_html
-```
+The pipeline uses `en_core_web_sm` to segment the abstract. Cue phrases
+such as `were used to` and `found that` can match anywhere in the
+abstract. The CSV preserves the selected sentences verbatim.
 
 ## Results
 
-| CSV field | What it captured |
+First sentence of each field, copied verbatim from [`custom_processed.csv`](data/processed/custom_processed.csv).
+
+| CSV field | First sentence from the CSV |
 | --- | --- |
-| `research_question` | Whether chemical disequilibrium could be detected for a modern Earth-like analog |
-| `method` | Atmospheric retrievals, thermodynamic modeling, and simulated transit observations |
-| `main_finding` | Difficult detection in reflected light and a very low noise requirement for tight transit constraints |
+| `research_question` | The main goal of this study was to explore the detectability of chemical disequilibrium for a modern Earth-like analog. |
+| `method` | Atmospheric retrievals coupled to a thermodynamics model were used to determine posterior distributions for the available Gibbs free energy given simulated observations at various noise levels. |
+| `main_finding` | In reflected light, chemical disequilibrium signals were difficult to detect and limited by the constraints on the CH4 abundance, which was challenging to constrain for a modern Earth case with simulated observations spanning ultraviolet through near-infrared wavelengths with V-band SNRs of 10, 20, and 40. |
 
 ![Bar chart of the ten most frequent cleaned tokens in the abstract](docs/images/custom_top_tokens.png)
 
-The abstract had 156 cleaned tokens and 116 unique tokens. The
-[three role-specific word clouds](docs/index.md#7-results) show the
-vocabulary of the question, method, and findings separately.
+The abstract had 156 cleaned tokens and 116 unique tokens.
+[See the three word clouds](docs/index.md#7-results).
 
 ### Output files
 
@@ -84,8 +72,7 @@ vocabulary of the question, method, and findings separately.
 ## Verification
 
 I ran the pipeline with saved arXiv HTML and checked the three CSV fields
-and their visuals. The finding field retained the low-noise qualifier
-from the original abstract.
+and their visuals. The excerpts above match the first sentences in the CSV.
 
 ```shell
 uv run python -m pytest
@@ -103,6 +90,17 @@ the three role clouds show.
 - [Python and documentation checks](https://github.com/ajaneh/nlp-06-nlp-pipeline-etval/actions/workflows/ci-python-zensical.yml)
 - [Documentation deployment](https://github.com/ajaneh/nlp-06-nlp-pipeline-etval/actions/workflows/deploy-zensical.yml)
 - [Link checks](https://github.com/ajaneh/nlp-06-nlp-pipeline-etval/actions/workflows/links.yml)
+
+## Run the Project
+
+Install [Git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/getting-started/installation/). Then run these commands in order. The pipeline needs access to arXiv.
+
+```powershell
+git clone https://github.com/ajaneh/nlp-06-nlp-pipeline-etval.git
+cd nlp-06-nlp-pipeline-etval
+uv sync --locked
+uv run python -m custom_nlp.pipeline_web_html
+```
 
 ## Developer Reference
 

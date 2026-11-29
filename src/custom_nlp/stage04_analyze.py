@@ -155,14 +155,16 @@ def _plot_wordcloud(
         LOG (logging.Logger): The logger instance.
     """
     # WHY: Use the same display settings across roles for consistent presentation.
-    # Show individual words and keep the layout stable across reruns.
+    # Include bigrams and use relative scaling to keep phrases and frequency visible.
     wc = WordCloud(
         width=800,
         height=400,
         background_color="white",
         max_words=80,
         colormap="viridis",
-        collocations=False,
+        collocations=True,
+        collocation_threshold=15,
+        relative_scaling=0.5,
         normalize_plurals=False,
         random_state=42,
     )
